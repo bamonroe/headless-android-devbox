@@ -29,8 +29,6 @@ avd/
 # rebuilt from the binaries. (*.apk is already ignored globally above.)
 store/repo/icons/*
 store/repo/index.json
-store/client/local.properties
-store/client/.kotlin/
 
 # Signing keys + anything fdroidserver writes with a password in it. The repo
 # signing keystore lives on the big disk (directories.fdroid-keystore), but if

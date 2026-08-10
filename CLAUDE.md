@@ -100,8 +100,8 @@ docker exec android-emulator adb shell getprop sys.boot_completed   # "1" = read
 
 ```bash
 # via the skill instead:
-~/.claude/skills/android-dev/scripts/emulator.sh up          # up + wait for boot
-~/.claude/skills/android-dev/scripts/emulator.sh status      # up? booted? which Android?
+/data/android/.claude/skills/android-dev/scripts/emulator.sh up      # up + wait for boot
+/data/android/.claude/skills/android-dev/scripts/emulator.sh status  # up? booted? which Android?
 ```
 
 First run downloads cmdline-tools + platform-tools + emulator + the Android 14 x86_64

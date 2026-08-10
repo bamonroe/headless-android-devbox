@@ -202,7 +202,7 @@ with a plain `docker compose up`.
 
 | Variable | Read by | Default | What it does |
 |---|---|---|---|
-| `FDROID_IMAGE` | `scripts/fdroid.sh`, `scripts/fdroid-keystore.sh` | `fdroid:local` | The fdroidserver container image. |
+| `FDROID_IMAGE` | `scripts/fdroid.sh`, `scripts/fdroid-keystore.sh`, `scripts/fdroid-publish.sh` | `fdroid:local` | The fdroidserver container image. |
 | `FDROID_REPO` | `scripts/fdroid.sh`, compose | `directories.fdroid-repo` from `config.yaml` | Repo dir mounted at `/repo`. |
 | `FDROID_KEYSTORE` | `scripts/fdroid.sh`, `scripts/fdroid-keystore.sh`, compose | `directories.fdroid-keystore` from `config.yaml` | Signing keystore mounted read-only at `/keystore`. |
 | `FDROID_KEY_ALIAS` | `scripts/fdroid-keystore.sh` | `fdroid.keystore-alias` from `config.yaml` | Key alias inside the keystore. |

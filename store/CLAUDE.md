@@ -27,8 +27,9 @@ it; treat it as an internal format with no external consumer.
 
 ## Repository contract (`repo/index.json`)
 
-`tools/` generates it; the client parses it (`data/Models.kt`). Keep the two in
-sync — a field rename touches both `storelib.py` (`AppMeta`) and `Models.kt`.
+`tools/` generates it and `tools/` is its only consumer — the shape is defined by
+`storelib.py` (`AppMeta`). Nothing outside this repo parses it, so a field rename
+is a local change; the F-Droid mirror is generated from the APKs, not from here.
 
 ```json
 {
@@ -43,8 +44,8 @@ sync — a field rename touches both `storelib.py` (`AppMeta`) and `Models.kt`.
 }
 ```
 
-`apk`/`icon` are **repo-relative**; the client resolves them against its
-configured base URL. One entry per package (highest `versionCode` wins).
+`apk`/`icon` are **repo-relative**, resolved against whatever base URL the repo
+is served from. One entry per package (highest `versionCode` wins).
 
 ### What's committed vs. generated
 
