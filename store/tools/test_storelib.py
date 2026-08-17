@@ -41,7 +41,12 @@ def _stub_badging(apk: str) -> str:
     )
 
 
+def _stub_badging_many(apks: list[str]) -> dict[str, str]:
+    return {a: _stub_badging(a) for a in apks}
+
+
 aapt2.dump_badging = _stub_badging
+aapt2.dump_badging_many = _stub_badging_many
 
 
 def make_apk(name: str, pkg: str, code: int, changelog: str | None = None) -> str:
@@ -127,6 +132,44 @@ def test_nothing_pruned_when_under_the_window() -> None:
     assert pruned == []
     assert on_disk() == {"com.a-1.apk"}
     assert json.load(open(S.INDEX_PATH))["apps"][0]["versionCode"] == 1
+
+
+# --- the batch protocol (aapt2.parse_batch) -------------------------------------
+# One container badges the whole store, so the framing between APKs is now
+# load-bearing: mis-parsing it would silently attribute one APK's metadata to
+# another, or hide a failure.
+
+M = aapt2.MARK
+
+
+def test_batch_splits_sections_per_file() -> None:
+    text = (
+        f"{M}a.apk\npackage: name='com.a'\nminSdkVersion:'26'\n{M}ok\n"
+        f"{M}b.apk\npackage: name='com.b'\n{M}ok\n"
+    )
+    got = aapt2.parse_batch(text)
+    assert set(got) == {"a.apk", "b.apk"}, got
+    assert got["a.apk"] == ("ok", "package: name='com.a'\nminSdkVersion:'26'")
+    assert got["b.apk"] == ("ok", "package: name='com.b'")
+
+
+def test_batch_reports_a_failed_file_without_losing_the_others() -> None:
+    text = f"{M}a.apk\nbroken: no manifest\n{M}fail\n{M}b.apk\npackage: name='com.b'\n{M}ok\n"
+    got = aapt2.parse_batch(text)
+    assert got["a.apk"][0] == "fail"
+    assert "broken" in got["a.apk"][1]
+    assert got["b.apk"][0] == "ok", "a failure must not swallow later files"
+
+
+def test_batch_treats_a_truncated_section_as_failed() -> None:
+    # The container died mid-file: no closing marker. This must not read as clean.
+    got = aapt2.parse_batch(f"{M}a.apk\npackage: name='com.a'\n{M}ok\n{M}b.apk\nhalf")
+    assert got["a.apk"][0] == "ok"
+    assert got["b.apk"][0] == "fail", got
+
+
+def test_batch_of_nothing_is_empty() -> None:
+    assert aapt2.parse_batch("") == {}
 
 
 def main() -> int:

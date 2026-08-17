@@ -80,9 +80,27 @@ store/tools/reindex --dry-run          # report the prune, change nothing
 store/tools/reindex --keep 5           # a wider window for one run
 ```
 
-This also keeps publishing fast: the index re-reads every APK on disk with a
-container per file, so an unbounded store made each publish slower than the build
-it followed.
+This also keeps publishing fast, since the index is rebuilt by re-reading every APK
+still on disk. Two changes landed together: retention, and batching that read into a
+single container launch (see "Reading APK metadata" below). A 61-APK store went from
+~16 minutes to ~37 seconds.
+
+### Reading APK metadata
+
+`store/tools/aapt2.py` runs `aapt2 dump badging` inside the builder image and never
+looks for a host `aapt2` — deliberately, so a stray SDK or Gradle cache on the host
+can't change what the store reads. Set `BAM_STORE_AAPT2` if you want to override it
+explicitly.
+
+The whole batch goes through **one** container launch: starting a container costs
+about two seconds to do about seventeen milliseconds of work, so reading a 61-APK
+store one container at a time was two minutes of pure start-up and made a rebuild
+look hung. The container loops internally and frames each APK's output with a
+marker, reporting per-file status so one unreadable APK doesn't cost the metadata
+for the rest. Use `dump_badging_many` for any new caller.
+
+What's left in a rebuild is SHA-256 over every kept APK, which is disk-bound and
+shrinks with retention.
 
 ### Environment knobs (build + publish)
 

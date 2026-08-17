@@ -85,8 +85,12 @@ tools/reindex                                              # rebuild index.json 
 ```
 
 They read APK metadata with `aapt2` inside the `android-builder:local` container
-(`tools/aapt2.py`) — no host SDK required — falling back to a host `aapt2` only if
-one exists. Env knobs (`BAM_STORE_AAPT2`, `BAM_STORE_BUILDER_IMAGE`, and the rest)
+(`tools/aapt2.py`), and **never** from a host SDK: what happens to be lying around
+on the host must not change what the store reads. The whole store is badged in
+**one** container launch, not one per APK — the launch costs ~2s to do ~17ms of
+work, so per-APK containers were the entire runtime of a rebuild. Keep it batched;
+if you add a caller, use `dump_badging_many`. Env knobs (`BAM_STORE_AAPT2`,
+`BAM_STORE_BUILDER_IMAGE`, and the rest)
 are listed once in `/data/android/README.md` → "Environment knobs (build +
 publish)". One parsing gotcha worth keeping: the badging field is
 `minSdkVersion:'…'` with a capital S, so a `sdkVersion` regex silently matches

@@ -17,6 +17,17 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "badge-the-whole-store-in-one-container-instead-of-one-per-apk"
+title = "Badge the whole store in one container instead of one per APK"
+description = "store/tools/aapt2.py started a container per APK: ~2s of container start-up to do ~17ms of work, so reading the 61-APK store cost ~2 minutes of pure spin-up and made publishes look hung. Its own comment already flagged this and preferred a host aapt2, but the search path only covered ~/Android/Sdk and store/client/.gradle-cache — neither exists here — so it silently took the slow path every time. Per the user's call, the host-binary search is now gone entirely (the container is the only toolchain; BAM_STORE_AAPT2 remains as an explicit override) and dump_badging_many hands the whole list to a SINGLE container that loops inside it, framing each APK's section with a marker and reporting per-file status so one unreadable APK doesn't lose the rest. storelib.scan fetches the batch once. Measured on the real store: reindex --dry-run over 61 APKs went from ~16 minutes to 37 seconds. parse_batch framing is covered by four tests in tools/test_storelib.py; docs updated in README ('Reading APK metadata') and store/CLAUDE.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-08-17
+completed = 2026-08-17
+tags = []
+
+[[task]]
 id = "keep-only-the-newest-3-builds-of-each-app-in-the-bam-store"
 title = "Keep only the newest 3 builds of each app in the BAM store"
 description = "The store kept every APK ever published: 61 files, ~1.2 GB, and each publish re-read all of them with aapt2 dump badging in a container per file, so publishing took ~16 minutes — longer than the 69-second build it followed. Retention now lives in storelib.rebuild_index, the seam both tools/publish and tools/reindex funnel through: the newest BAM_STORE_KEEP (default 3) builds of each package survive, older ones are deleted with their changelog sidecars, and grouping uses the package/versionCode read out of the APK rather than the filename so a renamed file can't cause the wrong delete. reindex gained --keep and --dry-run. fdroid-sync-apks.sh became a true mirror so the deletions propagate instead of leaving superseded APKs in the F-Droid repo. Covered by tools/test_storelib.py (stubbed badging, throwaway store dir); documented in README.md 'Build retention' and store/CLAUDE.md."

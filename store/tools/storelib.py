@@ -74,8 +74,11 @@ class AppMeta:
     changelog: str | None
 
 
-def _badging(apk: str) -> dict:
-    text = aapt2.dump_badging(apk)
+def _badging(apk: str, text: str | None = None) -> dict:
+    # `text` lets a caller supply badging it already has — see scan(), which reads
+    # the whole store in one container instead of one per APK.
+    if text is None:
+        text = aapt2.dump_badging(apk)
 
     pkg = re.search(r"package: name='([^']+)' versionCode='([^']*)' versionName='([^']*)'", text)
     if not pkg:
@@ -120,8 +123,8 @@ def _extract_icon(apk: str, package: str, icon_entry: str | None) -> str | None:
     return os.path.relpath(dest, REPO_DIR)
 
 
-def meta_for_apk(apk: str, changelog: str | None) -> AppMeta:
-    b = _badging(apk)
+def meta_for_apk(apk: str, changelog: str | None, badging: str | None = None) -> AppMeta:
+    b = _badging(apk, badging)
     icon = _extract_icon(apk, b["packageName"], b["iconEntry"])
     return AppMeta(
         packageName=b["packageName"],
@@ -154,15 +157,21 @@ def write_index(apps: list[AppMeta], name: str = "BAM Store") -> None:
 
 
 def scan() -> list[AppMeta]:
-    """Read metadata for every APK currently in apks/, with its changelog sidecar."""
+    """Read metadata for every APK currently in apks/, with its changelog sidecar.
+
+    Badging for the whole store is fetched in ONE container launch — the per-APK
+    launch it replaced dominated the runtime of every rebuild (see aapt2.py).
+    """
+    paths = sorted(glob.glob(os.path.join(APKS_DIR, "*.apk")))
+    dumps = aapt2.dump_badging_many(paths)
     metas = []
-    for apk in sorted(glob.glob(os.path.join(APKS_DIR, "*.apk"))):
+    for apk in paths:
         changelog = None
         sc = sidecar_path(apk)
         if os.path.exists(sc):
             with open(sc) as f:
                 changelog = json.load(f).get("changelog")
-        metas.append(meta_for_apk(apk, changelog))
+        metas.append(meta_for_apk(apk, changelog, badging=dumps[apk]))
     return metas
 
 
