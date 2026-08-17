@@ -17,6 +17,17 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "keep-only-the-newest-3-builds-of-each-app-in-the-bam-store"
+title = "Keep only the newest 3 builds of each app in the BAM store"
+description = "The store kept every APK ever published: 61 files, ~1.2 GB, and each publish re-read all of them with aapt2 dump badging in a container per file, so publishing took ~16 minutes — longer than the 69-second build it followed. Retention now lives in storelib.rebuild_index, the seam both tools/publish and tools/reindex funnel through: the newest BAM_STORE_KEEP (default 3) builds of each package survive, older ones are deleted with their changelog sidecars, and grouping uses the package/versionCode read out of the APK rather than the filename so a renamed file can't cause the wrong delete. reindex gained --keep and --dry-run. fdroid-sync-apks.sh became a true mirror so the deletions propagate instead of leaving superseded APKs in the F-Droid repo. Covered by tools/test_storelib.py (stubbed badging, throwaway store dir); documented in README.md 'Build retention' and store/CLAUDE.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-08-17
+completed = 2026-08-17
+tags = []
+
+[[task]]
 id = "merge-bam-store-into-data-android-as-the-single-android-home"
 title = "Merge BAM Store into /data/android as the single Android home"
 description = "Merge the BAM Store project (/data/bam-store) into this repo so /data/android becomes everything Android: the APK repository, the build tools (build.sh + Dockerfile.builder), and the headless emulator. Beyond a straight merge, the APK repo should become an F-Droid-style repo, which means bringing in an F-Droid repo container (index generation/signing, fdroidserver, serving the repo) alongside the existing store publisher. Scope out the migration path (repo layout, history, config.yaml keys, publish pipeline, docs) as child scope/task items before implementing."

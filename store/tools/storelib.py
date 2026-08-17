@@ -17,6 +17,9 @@ expects, so the split is invisible over HTTP as long as the server maps
 
 Metadata is read straight out of each APK with ``aapt2 dump badging`` so the
 index is always fully regenerable from the APK files on disk (see reindex).
+
+Only the newest ``KEEP_VERSIONS`` builds of each package are kept; anything older
+is deleted, along with its changelog sidecar, whenever the index is rebuilt.
 """
 
 from __future__ import annotations
@@ -39,6 +42,14 @@ SIDECARS_DIR = os.path.join(REPO_DIR, "apks")
 APKS_DIR = os.environ.get("BAM_STORE_APKS") or SIDECARS_DIR
 ICONS_DIR = os.path.join(REPO_DIR, "icons")
 INDEX_PATH = os.path.join(REPO_DIR, "index.json")
+
+# How many builds of each package to keep on disk. Every APK ever published used
+# to be kept forever, which cost hundreds of MB and made each publish slower than
+# the build it followed (the index re-reads every APK with `aapt2 dump badging`,
+# one container per file). Retention lives in ``rebuild_index`` — the one seam
+# both ``tools/publish`` and ``tools/reindex`` already funnel through — so the
+# store cannot grow unbounded whichever way an APK arrives.
+KEEP_VERSIONS = max(1, int(os.environ.get("BAM_STORE_KEEP") or 3))
 
 
 def sha256(path: str) -> str:
@@ -142,19 +153,60 @@ def write_index(apps: list[AppMeta], name: str = "BAM Store") -> None:
         f.write("\n")
 
 
-def rebuild_index() -> list[AppMeta]:
-    """Rescan apks/, keep the highest versionCode per package, write index.json."""
-    latest: dict[str, AppMeta] = {}
+def scan() -> list[AppMeta]:
+    """Read metadata for every APK currently in apks/, with its changelog sidecar."""
+    metas = []
     for apk in sorted(glob.glob(os.path.join(APKS_DIR, "*.apk"))):
         changelog = None
         sc = sidecar_path(apk)
         if os.path.exists(sc):
             with open(sc) as f:
                 changelog = json.load(f).get("changelog")
-        m = meta_for_apk(apk, changelog)
-        cur = latest.get(m.packageName)
-        if cur is None or m.versionCode >= cur.versionCode:
-            latest[m.packageName] = m
-    apps = list(latest.values())
-    write_index(apps)
-    return apps
+        metas.append(meta_for_apk(apk, changelog))
+    return metas
+
+
+def by_package(metas: list[AppMeta]) -> dict[str, list[AppMeta]]:
+    """Group by package name, each group ordered newest build first."""
+    groups: dict[str, list[AppMeta]] = {}
+    for m in metas:
+        groups.setdefault(m.packageName, []).append(m)
+    for g in groups.values():
+        g.sort(key=lambda m: (m.versionCode, m.apk), reverse=True)
+    return groups
+
+
+def prune(metas: list[AppMeta], keep: int = KEEP_VERSIONS, dry_run: bool = False) -> list[AppMeta]:
+    """Delete all but the newest ``keep`` builds of each package, and their sidecars.
+
+    Grouping uses the package and versionCode read out of each APK, never the
+    filename — a file that was renamed or hand-copied in is still matched to its
+    real package, because a prune that guessed would delete the wrong binary.
+    Returns the builds removed (or, with ``dry_run``, the ones that would be).
+    """
+    doomed = [m for group in by_package(metas).values() for m in group[keep:]]
+    if not dry_run:
+        for m in doomed:
+            os.remove(os.path.join(APKS_DIR, os.path.basename(m.apk)))
+            sc = sidecar_path(m.apk)
+            if os.path.exists(sc):
+                os.remove(sc)
+    return doomed
+
+
+def rebuild_index(
+    keep: int = KEEP_VERSIONS, dry_run: bool = False
+) -> tuple[list[AppMeta], list[AppMeta]]:
+    """Rescan apks/, prune superseded builds, index the newest per package.
+
+    Returns ``(indexed apps, pruned builds)``. With ``dry_run`` nothing is
+    deleted and no index is written — the pruned list is just a report.
+    """
+    metas = scan()
+    doomed = prune(metas, keep, dry_run)
+    gone = {m.apk for m in doomed}
+    kept = [m for m in metas if m.apk not in gone]
+    apps = [group[0] for group in by_package(kept).values()]
+    if not dry_run:
+        write_index(apps)
+    return apps, doomed

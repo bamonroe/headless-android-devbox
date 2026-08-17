@@ -6,6 +6,9 @@
 Copies the APK to repo/apks/<package>-<versionCode>.apk, extracts its icon,
 records an optional changelog sidecar, and regenerates both indexes: the
 store's own index.json and the signed F-Droid index (see fdroidhook).
+
+Builds older than the newest few of each package are pruned as part of the
+rebuild — see storelib.KEEP_VERSIONS / BAM_STORE_KEEP.
 """
 
 from __future__ import annotations
@@ -42,13 +45,19 @@ def main() -> int:
         with open(S.sidecar_path(dest), "w") as f:
             json.dump({"changelog": args.changelog}, f, indent=2)
 
-    apps = S.rebuild_index()
+    apps, pruned = S.rebuild_index()
     published = next(a for a in apps if a.packageName == tmp_meta.packageName)
     print(f"published {published.label} {published.versionName} "
           f"(v{published.versionCode}, {published.size} bytes)")
     print(f"  apk:   {published.apk}")
     print(f"  icon:  {published.icon or '(none)'}")
     print(f"  index: {S.INDEX_PATH} — {len(apps)} app(s)")
+    if pruned:
+        freed = sum(p.size for p in pruned)
+        print(f"  pruned {len(pruned)} superseded build(s), {freed} bytes "
+              f"(keeping {S.KEEP_VERSIONS} per package):")
+        for p in pruned:
+            print(f"    - {os.path.basename(p.apk)}")
 
     fdroidhook.update()
     return 0

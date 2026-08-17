@@ -62,6 +62,28 @@ The store itself now lives in this repo under `store/`. Its APK payload does not
 off the system disk and out of git while `store/repo/` keeps the small, committed
 parts. Serving maps `/apks/` at the payload dir — see `store/repo/Caddyfile.example`.
 
+### Build retention: the newest 3 of each app
+
+The store keeps only the **newest 3 builds of each package** (`BAM_STORE_KEEP`).
+Every index rebuild — so every `build.sh` publish, and every `store/tools/reindex` —
+deletes the builds behind that window along with their changelog sidecars, and
+`scripts/fdroid-sync-apks.sh` mirrors those deletions into the F-Droid repo so the
+two stay in step. Retention lives in `storelib.rebuild_index`, the one seam both
+tools funnel through, so the store cannot grow unbounded whichever way an APK arrives.
+
+Grouping is by the package name and `versionCode` read out of each APK with
+`aapt2`, never by filename, so a hand-renamed file is still matched to its real
+app. Deletions are irreversible, so inspect one first when the history is long:
+
+```sh
+store/tools/reindex --dry-run          # report the prune, change nothing
+store/tools/reindex --keep 5           # a wider window for one run
+```
+
+This also keeps publishing fast: the index re-reads every APK on disk with a
+container per file, so an unbounded store made each publish slower than the build
+it followed.
+
 ### Environment knobs (build + publish)
 
 This table is the authoritative list; `build.sh`'s header points here.
@@ -72,6 +94,7 @@ This table is the authoritative list; `build.sh`'s header points here.
 | `BAM_STORE_CHANGELOG` | `build.sh` | `Built by /data/android/build.sh` | Changelog text for the sidecar `tools/publish` writes. |
 | `BAM_STORE_APKS` | `tools/publish`, `tools/reindex` | `directories.bam-store-apks` from `config.yaml`, else `store/repo/apks` | Where APK **binaries** land (the big disk). `build.sh` exports it from `config.yaml`. |
 | `BAM_STORE_REPO` | store tools | `store/repo` | The store repo dir holding `index.json`, icons, changelog sidecars. |
+| `BAM_STORE_KEEP` | store tools | `3` | How many builds of each package the store keeps. Older ones are **deleted** on every index rebuild — see "Build retention" below. |
 | `BAM_STORE_AAPT2` | store tools | unset | Force a specific `aapt2` binary instead of running it in the builder container. |
 | `BAM_STORE_BUILDER_IMAGE` | store tools | `android-builder:local` | Image used to run `aapt2 dump badging`. Falls back to `BUILDER_IMAGE`. |
 | `BUILDER_IMAGE` | `build.sh`, store tools | `android-builder:local` | The build container image. |

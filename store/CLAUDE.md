@@ -47,6 +47,12 @@ is a local change; the F-Droid mirror is generated from the APKs, not from here.
 `apk`/`icon` are **repo-relative**, resolved against whatever base URL the repo
 is served from. One entry per package (highest `versionCode` wins).
 
+Only the newest few builds of each package are **kept on disk** — the rest are
+deleted, with their sidecars, on every index rebuild. `BAM_STORE_KEEP` sets the
+window; the reasoning and the `reindex --dry-run` / `--keep` escape hatches are in
+`/data/android/README.md` ("Build retention"). Don't reintroduce a keep-everything
+path: it is what made each publish slower than the build it followed.
+
 ### What's committed vs. generated
 
 The APK binaries do not live beside the tools at all: `BAM_STORE_APKS` points

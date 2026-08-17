@@ -4,11 +4,18 @@
 # The store keeps its binaries at directories.bam-store-apks as
 # <package>-<versionCode>.apk; fdroidserver wants them under
 # <fdroid-repo>/repo/ and derives everything else by scanning them. This is a
-# one-way sync (store -> fdroid) and is safe to re-run: unchanged files are
-# skipped and nothing in the store is modified.
+# one-way MIRROR (store -> fdroid) and is safe to re-run: unchanged files are
+# skipped, files the store no longer has are removed here too, and nothing in the
+# store is modified.
+#
+# The removal half matters because the store keeps only the newest few builds of
+# each package (storelib.KEEP_VERSIONS): a copy-only sync would leave every
+# superseded APK here forever, so F-Droid would go on offering versions the store
+# has dropped and the disk saving would be undone.
 #
 # androidTest APKs (<package>.test-*.apk) are never published — they are test
-# harnesses, not apps.
+# harnesses, not apps. They are neither copied nor removed; this script only
+# manages the APKs it would publish.
 #
 # Usage: scripts/fdroid-sync-apks.sh
 if [ -z "${BASH_VERSION:-}" ]; then
@@ -53,5 +60,21 @@ for apk in "$APK_DIR"/*.apk; do
   copied=$((copied + 1))
 done
 
-echo "synced $DEST: $copied copied, $skipped unchanged, $tests androidTest APKs skipped"
+# Drop APKs the store no longer carries. Guarded on having actually seen APKs in
+# the store: an empty or wrong source directory is a misconfiguration, and must
+# never be read as an instruction to empty the F-Droid repo.
+removed=0
+if [ $((copied + skipped)) -gt 0 ]; then
+  for apk in "$DEST"/*.apk; do
+    base="$(basename "$apk")"
+    case "$base" in
+      *.test-*.apk) continue ;;
+    esac
+    [ -f "$APK_DIR/$base" ] && continue
+    rm -f "$apk"
+    removed=$((removed + 1))
+  done
+fi
+
+echo "synced $DEST: $copied copied, $skipped unchanged, $removed removed, $tests androidTest APKs skipped"
 echo "next: scripts/fdroid.sh update -c"
