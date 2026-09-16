@@ -10,10 +10,14 @@ services:
     devices:
       - /dev/kvm:/dev/kvm
     environment:
-      ANDROID_API: "34"          # Android 14
+      # Overridable so a project can boot a newer image without editing this file:
+      #   ANDROID_API=36 AVD_NAME=api36 .claude/skills/android-dev/scripts/emulator.sh up
+      # Buddy needs >= 35: its UI is Kotlin/Wasm, and the WebView shipped in the API 34
+      # image is Chromium 113, which predates WebAssembly GC and cannot load it at all.
+      ANDROID_API: "${ANDROID_API:-34}"          # Android 14 by default
       ANDROID_TAG: google_apis
       ANDROID_ABI: x86_64
-      AVD_NAME: sfit_test
+      AVD_NAME: "${AVD_NAME:-sfit_test}"
       AVD_DEVICE: pixel_6
       EMU_MEMORY: "2048"         # MB given to the guest; box has ~3.6 GB free
       ANDROID_SDK_ROOT: /opt/android-sdk
