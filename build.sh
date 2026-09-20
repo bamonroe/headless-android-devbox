@@ -10,6 +10,7 @@
 #   ./build.sh <project-dir> [gradle-task ...]
 #   ./build.sh /path/to/project                    # default: :app:assembleDebug
 #   ./build.sh /path/to/project :app:assembleRelease
+#   ./build.sh --stop /path/to/project             # drop this project's builder container
 #
 # Successful APK-producing builds are published into the in-repo BAM Store at
 # `store/` (override with `directories.bam-store` in config.yaml). Set
@@ -34,9 +35,15 @@ BAM_STORE_PUBLISH="${BAM_STORE_PUBLISH:-1}"
 BAM_STORE_CHANGELOG="${BAM_STORE_CHANGELOG:-Built by /data/android/build.sh}"
 FDROID_PUBLISH="${FDROID_PUBLISH:-1}"
 
+STOP_ONLY=0
+if [ "${1:-}" = "--stop" ]; then
+  STOP_ONLY=1
+  shift
+fi
+
 PROJECT="${1:-}"
 if [ -z "$PROJECT" ]; then
-  echo "usage: $0 <project-dir> [gradle-task ...]" >&2
+  echo "usage: $0 [--stop] <project-dir> [gradle-task ...]" >&2
   exit 2
 fi
 shift || true
@@ -45,7 +52,7 @@ PROJECT_PARENT="$(cd "$PROJECT/.." && pwd)"
 PROJECT_NAME="$(basename "$PROJECT")"
 WORKDIR="/workspace/$PROJECT_NAME"
 
-if [ ! -x "$PROJECT/gradlew" ]; then
+if [ ! -x "$PROJECT/gradlew" ] && [ "$STOP_ONLY" = "0" ]; then
   echo "!! no ./gradlew in $PROJECT — is that the Android project root?" >&2
   exit 1
 fi
@@ -82,20 +89,121 @@ STAMP="$(mktemp)"
 trap 'rm -f "$STAMP"' EXIT
 touch "$STAMP"
 
+# --- builder container ------------------------------------------------------
+#
+# Starting a container on this box costs 10-20s of dockerd time. That is measured,
+# not assumed: `docker run --rm alpine true` on a warm 8MB image takes 11-28s while
+# `docker exec` into a live container takes 80ms, and five parallel runs took 47s
+# against 11s for one, so container creation is very nearly serialized. A build that
+# compiles in 40s was spending a third of its wall clock before Gradle started, and
+# --no-daemon then threw away the warm JVM as well.
+#
+# So by default keep ONE container alive per project and exec into it. The mounts are
+# fixed at creation time, which is why the container is per project rather than global.
+#
+#   BUILDER_PERSIST=0                 disposable container per build (the old behaviour)
+#   BUILDER_FRESH=1                   recreate this project's builder before building
+#   ./build.sh --stop <project-dir>   drop it again (todo-loop's teardown_command)
+BUILDER_PERSIST="${BUILDER_PERSIST:-1}"
+BUILDER_FRESH="${BUILDER_FRESH:-0}"
+
+builder_name() {
+  # The mounts are baked in at creation, so the name has to pin the exact project path:
+  # two projects with the same basename must not share a container.
+  printf 'android-builder-%s-%s' "$PROJECT_NAME" "$(printf '%s' "$PROJECT" | cksum | cut -d' ' -f1)"
+}
+
+# A container left over from an earlier layout would build the wrong tree, silently.
+builder_matches() {
+  local name="$1" mounts
+  [ "$(docker inspect -f '{{.Config.Image}}' "$name" 2>/dev/null || true)" = "$IMAGE" ] || return 1
+  mounts="$(docker inspect -f '{{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}' "$name" 2>/dev/null || true)"
+  case "$mounts" in *"$PROJECT_PARENT:/workspace"*) ;; *) return 1 ;; esac
+  case "$mounts" in *"$CACHE:/gradle-cache"*) ;; *) return 1 ;; esac
+  return 0
+}
+
+builder_up() {
+  local name="$1"
+  if [ "$BUILDER_FRESH" != "1" ] \
+     && [ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null || true)" = "true" ] \
+     && builder_matches "$name"; then
+    echo ">> builder: reusing $name"
+    return 0
+  fi
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  echo ">> builder: starting $name (one-time container cost)"
+  # Keep the image's own entrypoint: it installs the CA certs the JDK trusts.
+  docker run -d --name "$name" \
+    --user "$(id -u):$(id -g)" \
+    -e HOME=/gradle-cache \
+    -v "$PROJECT_PARENT":/workspace \
+    -v "$CACHE":/gradle-cache \
+    -v "$SCRIPT_DIR/gradle":/gradle-init:ro \
+    -w "$WORKDIR" \
+    "$IMAGE" \
+    sleep infinity >/dev/null
+}
+
+builder_stop() {
+  local name; name="$(builder_name)"
+  if docker rm -f "$name" >/dev/null 2>&1; then
+    echo ">> builder: removed $name"
+  else
+    echo ">> builder: nothing to remove ($name)"
+  fi
+}
+
+run_gradle() {
+  if [ "$BUILDER_PERSIST" = "0" ]; then
+    docker run --rm \
+      --user "$(id -u):$(id -g)" \
+      -e HOME=/gradle-cache \
+      -e BAM_VERSION_CODE \
+      -v "$PROJECT_PARENT":/workspace \
+      -v "$CACHE":/gradle-cache \
+      -v "$SCRIPT_DIR/gradle":/gradle-init:ro \
+      -w "$WORKDIR" \
+      "$IMAGE" \
+      ./gradlew --no-daemon -I /gradle-init/version-code.init.gradle "$@"
+    return
+  fi
+
+  local name; name="$(builder_name)"
+  builder_up "$name"
+  # The Gradle daemon is the point of a persistent container: it is what makes the
+  # second build cheap. It lives and dies with the container.
+  # Capture the status with `|| status=$?`, never by reading $? after an `if`: an `if`
+  # whose condition fails and which has no else branch resets $? to 0, which silently
+  # turned every failed build into a success here until a bogus-task test caught it.
+  local status=0
+  docker exec -e BAM_VERSION_CODE -w "$WORKDIR" "$name" \
+    ./gradlew -I /gradle-init/version-code.init.gradle "$@" || status=$?
+  if [ "$status" -eq 0 ]; then
+    return 0
+  fi
+  # 126/127 mean the exec itself could not run (container died under us, or the
+  # working directory went away) — that is worth one clean retry. A Gradle failure
+  # is a real failure and must not be retried, or every broken build costs double.
+  if [ "$status" -ne 126 ] && [ "$status" -ne 127 ]; then
+    return "$status"
+  fi
+  echo ">> builder: exec failed ($status) — recreating $name and retrying once" >&2
+  BUILDER_FRESH=1 builder_up "$name"
+  docker exec -e BAM_VERSION_CODE -w "$WORKDIR" "$name" \
+    ./gradlew -I /gradle-init/version-code.init.gradle "$@"
+}
+
+if [ "$STOP_ONLY" = "1" ]; then
+  builder_stop
+  exit 0
+fi
+
 echo ">> Building $PROJECT  [tasks: $*]"
 echo ">> image=$IMAGE  cache=$CACHE"
 echo ">> mount=$PROJECT_PARENT:/workspace  workdir=$WORKDIR"
 
-docker run --rm \
-  --user "$(id -u):$(id -g)" \
-  -e HOME=/gradle-cache \
-  -e BAM_VERSION_CODE \
-  -v "$PROJECT_PARENT":/workspace \
-  -v "$CACHE":/gradle-cache \
-  -v "$SCRIPT_DIR/gradle":/gradle-init:ro \
-  -w "$WORKDIR" \
-  "$IMAGE" \
-  ./gradlew --no-daemon -I /gradle-init/version-code.init.gradle "$@"
+run_gradle "$@"
 
 # Publishable APKs under the project. Instrumentation packages built by
 # connectedAndroidTest land in build/outputs/apk/androidTest/** and are *not* apps —
