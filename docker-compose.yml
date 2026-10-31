@@ -27,8 +27,8 @@ services:
       # Everything multi-GB lives on the big array, never the system disk.
       # STORAGE_DIR comes from config.yaml (directories.storage), injected by
       # emulator.sh; the default keeps a bare `docker compose` working too.
-      - ${STORAGE_DIR:-/data/storage}/android/sdk:/opt/android-sdk
-      - ${STORAGE_DIR:-/data/storage}/android/avd:/data/avd
+      - ${STORAGE_DIR:-/storage}/android/sdk:/opt/android-sdk
+      - ${STORAGE_DIR:-/storage}/android/avd:/data/avd
     mem_limit: 4g                # cap so the emulator can't starve the media stack
     shm_size: 1g
     restart: "no"
@@ -49,8 +49,8 @@ services:
     environment:
       HOME: /tmp
     volumes:
-      - ${FDROID_REPO:-/data/storage/fdroid}:/repo
-      - ${FDROID_KEYSTORE:-/data/storage/fdroid-keys/keystore.p12}:/keystore:ro
+      - ${FDROID_REPO:-/storage/fdroid}:/repo
+      - ${FDROID_KEYSTORE:-/storage/fdroid-keys/keystore.p12}:/keystore:ro
     restart: "no"
     networks: [android-net]
 

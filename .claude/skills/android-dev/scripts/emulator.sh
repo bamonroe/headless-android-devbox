@@ -35,7 +35,7 @@ fi
 
 C="${EMU_CONTAINER:-android-emulator}"
 COMPOSE_DIR="${EMU_DIR:-${SCAFFOLD_DIR:-$SCAFFOLD_ROOT}}"
-export STORAGE_DIR="${STORAGE_DIR:-/data/storage}"
+export STORAGE_DIR="${STORAGE_DIR:-/storage}"
 eadb() { docker exec "$C" adb "$@"; }
 running() { docker ps --format '{{.Names}}' | grep -qx "$C"; }
 

@@ -40,8 +40,8 @@ tags = []
 
 [[task]]
 id = "merge-bam-store-into-data-android-as-the-single-android-home"
-title = "Merge BAM Store into /data/android as the single Android home"
-description = "Merge the BAM Store project (/data/bam-store) into this repo so /data/android becomes everything Android: the APK repository, the build tools (build.sh + Dockerfile.builder), and the headless emulator. Beyond a straight merge, the APK repo should become an F-Droid-style repo, which means bringing in an F-Droid repo container (index generation/signing, fdroidserver, serving the repo) alongside the existing store publisher. Scope out the migration path (repo layout, history, config.yaml keys, publish pipeline, docs) as child scope/task items before implementing."
+title = "Merge BAM Store into /services/android as the single Android home"
+description = "Merge the BAM Store project (/data/bam-store) into this repo so /services/android becomes everything Android: the APK repository, the build tools (build.sh + Dockerfile.builder), and the headless emulator. Beyond a straight merge, the APK repo should become an F-Droid-style repo, which means bringing in an F-Droid repo container (index generation/signing, fdroidserver, serving the repo) alongside the existing store publisher. Scope out the migration path (repo layout, history, config.yaml keys, publish pipeline, docs) as child scope/task items before implementing."
 status = "finished"
 level = "epic"
 category = "feature"
@@ -74,7 +74,7 @@ tags = []
 [[task]]
 id = "update-the-android-dev-skill-for-the-merged-store"
 title = "Update the android-dev skill for the merged store"
-description = "The skill's publishing section resolves the store via config.sh get directories bam-store and points at 'that repo's own docs'. Point it at the in-repo /data/android/store instead, note that build.sh now publishes automatically, and leave a placeholder for the fdroid container commands once those tasks land."
+description = "The skill's publishing section resolves the store via config.sh get directories bam-store and points at 'that repo's own docs'. Point it at the in-repo /services/android/store instead, note that build.sh now publishes automatically, and leave a placeholder for the fdroid container commands once those tasks land."
 status = "finished"
 level = "task"
 category = "docs"
@@ -118,7 +118,7 @@ tags = []
 [[task]]
 id = "serve-the-f-droid-repo-over-https-via-caddy"
 title = "Serve the F-Droid repo over HTTP via Caddy"
-description = "Expose the generated F-Droid repo (repo/ with index-v1.json, index-v2.json, and the APKs) at a stable URL so the F-Droid client can add it as a repository. Serve it over plain HTTP at http://apps.bam/ — the network is an internal Tailscale one, so no TLS and no public cert are needed; the F-Droid index is signed independently of the transport. Use the /data/caddyedit API to edit the Caddyfile without root and bind-mount the new root into the caddy container (see the editing-the-caddyfile-without-root memory). Update store/repo/Caddyfile.example and README.md with the resulting config, and verify by adding the repo in an F-Droid client."
+description = "Expose the generated F-Droid repo (repo/ with index-v1.json, index-v2.json, and the APKs) at a stable URL so the F-Droid client can add it as a repository. Serve it over plain HTTP at http://apps.bam/ — the network is an internal Tailscale one, so no TLS and no public cert are needed; the F-Droid index is signed independently of the transport. Use the /services/caddyedit API to edit the Caddyfile without root and bind-mount the new root into the caddy container (see the editing-the-caddyfile-without-root memory). Update store/repo/Caddyfile.example and README.md with the resulting config, and verify by adding the repo in an F-Droid client."
 status = "finished"
 level = "task"
 category = "feature"
@@ -206,7 +206,7 @@ tags = []
 [[task]]
 id = "delete-data-bam-store-retired-after-a-clean-publish-cycle"
 title = "Delete /data/bam-store.retired after a clean publish cycle"
-description = "The old checkout is renamed to /data/bam-store.retired and nothing references it (Caddy now serves /data/android/store/repo, bind-mounted into the caddy container). Run one publish through ./build.sh <project> from the merged home, confirm the new APK appears at http://apps.bam/index.json and downloads, then 'rm -rf /data/bam-store.retired' to reclaim ~327M of hardlinked payload."
+description = "The old checkout is renamed to /data/bam-store.retired and nothing references it (Caddy now serves /services/android/store/repo, bind-mounted into the caddy container). Run one publish through ./build.sh <project> from the merged home, confirm the new APK appears at http://apps.bam/index.json and downloads, then 'rm -rf /data/bam-store.retired' to reclaim ~327M of hardlinked payload."
 status = "finished"
 level = "task"
 category = "chore"
@@ -239,7 +239,7 @@ tags = []
 [[task]]
 id = "point-build-sh-at-the-in-repo-store-publisher"
 title = "Point build.sh at the in-repo store publisher"
-description = "build.sh resolves the publisher via directories.bam-store in config.yaml, which now just points back at /data/android/store. Default the publisher path to $SCRIPT_DIR/store/tools/publish and treat the config key as an optional override (or drop it), so a fresh clone publishes with no config.yaml edit."
+description = "build.sh resolves the publisher via directories.bam-store in config.yaml, which now just points back at /services/android/store. Default the publisher path to $SCRIPT_DIR/store/tools/publish and treat the config key as an optional override (or drop it), so a fresh clone publishes with no config.yaml edit."
 status = "finished"
 level = "task"
 category = "refactor"
@@ -294,7 +294,7 @@ tags = ["fdroid", "container"]
 [[task]]
 id = "retire-the-old-data-bam-store-checkout"
 title = "Retire the old /data/bam-store checkout"
-description = "Retire /data/bam-store. Done: the 327M APK payload lives at /data/android/store/repo (hardlinked back into the old repo dir so serving keeps working), config.yaml/build.sh/skills point at the merged store, and no live config outside Caddy references the old path. The remaining root-only steps are scripted in scripts/retire-bam-store.sh: it backs up /etc/caddy/Caddyfile, repoints the apps.bam root from /data/bam-store/repo to /data/android/store/repo, validates + reloads caddy, checks index.json and an .apk return 200, then renames the checkout to /data/bam-store.retired. BLOCKED on someone running 'sudo /data/android/scripts/retire-bam-store.sh' (no passwordless sudo here). Delete the .retired dir after one clean publish cycle from the new home."
+description = "Retire /data/bam-store. Done: the 327M APK payload lives at /services/android/store/repo (hardlinked back into the old repo dir so serving keeps working), config.yaml/build.sh/skills point at the merged store, and no live config outside Caddy references the old path. The remaining root-only steps are scripted in scripts/retire-bam-store.sh: it backs up /etc/caddy/Caddyfile, repoints the apps.bam root from /data/bam-store/repo to /services/android/store/repo, validates + reloads caddy, checks index.json and an .apk return 200, then renames the checkout to /data/bam-store.retired. BLOCKED on someone running 'sudo /services/android/scripts/retire-bam-store.sh' (no passwordless sudo here). Delete the .retired dir after one clean publish cycle from the new home."
 status = "finished"
 level = "task"
 category = "chore"
@@ -336,7 +336,7 @@ tags = []
 [[task]]
 id = "reconcile-gitignore-for-the-merged-store-subtree"
 title = "Reconcile .gitignore for the merged store subtree"
-description = "Fold the store's ignore rules into /data/android/.gitignore under a store/ prefix: store/repo/apks/*.apk, store/repo/apks/*.json, store/repo/icons/*, store/repo/index.json, store/client build dirs (.gradle/, .gradle-cache/, build/, app/build/, local.properties, .kotlin/). This repo already ignores *.apk and __pycache__/ globally, so don't duplicate those. Verify with 'git status --short' that the 327M payload stays untracked after the import."
+description = "Fold the store's ignore rules into /services/android/.gitignore under a store/ prefix: store/repo/apks/*.apk, store/repo/apks/*.json, store/repo/icons/*, store/repo/index.json, store/client build dirs (.gradle/, .gradle-cache/, build/, app/build/, local.properties, .kotlin/). This repo already ignores *.apk and __pycache__/ globally, so don't duplicate those. Verify with 'git status --short' that the 327M payload stays untracked after the import."
 status = "finished"
 level = "task"
 category = "chore"
@@ -346,7 +346,7 @@ tags = []
 
 [[task]]
 id = "import-bam-store-into-data-android-store-preserving-history"
-title = "Import BAM Store into /data/android/store/ preserving history"
+title = "Import BAM Store into /services/android/store/ preserving history"
 description = "Decision: the store lands at top-level store/ inside this repo (store/repo, store/tools, store/client), and git history IS preserved -- the store has only 4 commits, so 'git subtree add --prefix=store <local remote> master' (or fetch + read-tree with --allow-unrelated-histories) is cheap and keeps provenance. Do the import in its own commit, then drop the temporary remote."
 status = "finished"
 level = "task"
@@ -369,7 +369,7 @@ tags = []
 [[task]]
 id = "decide-the-merged-repo-layout-and-history-preservation-plan"
 title = "Decide the merged repo layout and history-preservation plan"
-description = "Design where /data/bam-store lands inside /data/android: proposed store/ (repo/, tools/, client/) vs top-level. Decide whether to preserve bam-store git history (git subtree/merge with --allow-unrelated-histories) or import as a squashed snapshot. Cover .gitignore reconciliation (repo/apks/*.apk, repo/icons/*, repo/index.json, client build dirs, __pycache__), the 327M untracked repo/apks payload which must stay out of git and probably stay on the big disk, and how the old /data/bam-store checkout is retired. Output concrete tasks."
+description = "Design where /data/bam-store lands inside /services/android: proposed store/ (repo/, tools/, client/) vs top-level. Decide whether to preserve bam-store git history (git subtree/merge with --allow-unrelated-histories) or import as a squashed snapshot. Cover .gitignore reconciliation (repo/apks/*.apk, repo/icons/*, repo/index.json, client build dirs, __pycache__), the 327M untracked repo/apks payload which must stay out of git and probably stay on the big disk, and how the old /data/bam-store checkout is retired. Output concrete tasks."
 status = "finished"
 level = "scope"
 category = "chore"

@@ -1,6 +1,6 @@
 """Run ``aapt2 dump badging`` in the builder container — a whole batch per launch.
 
-Per /data/android/CLAUDE.md the host carries no JDK/SDK/Gradle: the toolchain lives
+Per /services/android/CLAUDE.md the host carries no JDK/SDK/Gradle: the toolchain lives
 in the ``android-builder:local`` image, so metadata extraction runs there with the
 APKs' directory bind-mounted read-only. That is deliberate and not a fallback — the
 host is never searched for an ``aapt2``, so whatever SDK or Gradle cache happens to
@@ -77,7 +77,7 @@ def _unavailable(err: str) -> str:
         f"could not read APK metadata: aapt2 unavailable.\n"
         f"  container ({IMAGE}): {err}\n"
         "Build the image with: docker build -f Dockerfile.builder "
-        "-t android-builder:local /data/android"
+        "-t android-builder:local /services/android"
     )
 
 

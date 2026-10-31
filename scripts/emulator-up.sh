@@ -12,7 +12,7 @@
 # immediately, and the entrypoint's -wipe-data means a boot is always cold.
 set -euo pipefail
 
-DIR=/data/android
+DIR=/services/android
 CONTAINER=android-emulator
 TIMEOUT="${EMULATOR_BOOT_TIMEOUT:-600}"
 

@@ -107,7 +107,7 @@ def write_app(app: dict, args, sidecar_dir: str, icons_dir: str) -> str:
     if not data.get("Name"):
         data["Name"] = app.get("label") or package
     if not data.get("Summary"):
-        data["Summary"] = f"{data['Name']} — built on this box by /data/android/build.sh"
+        data["Summary"] = f"{data['Name']} — built on this box by /services/android/build.sh"
     if not data.get("Description"):
         data["Description"] = data["Summary"]
     # Always tracked, never preserved: it is a projection of the store's latest

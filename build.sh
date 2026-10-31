@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build an Android app in a DISPOSABLE container from the baked android-builder image.
 #
-# This is the "compile" front door that lives in /data/android alongside the emulator.
+# This is the "compile" front door that lives in /services/android alongside the emulator.
 # Any app project on this box builds the same way, without installing a JDK/SDK/Gradle
 # toolchain on the host: point this at the project dir and it spins a throwaway
 # container, runs Gradle inside it, and drops the APK back in the project's build/ tree.
@@ -21,7 +21,7 @@
 # The mount contract (see Dockerfile.builder):
 #   <project-parent>         -> /workspace     (source in, APK out)
 #   <project-dir>/.gradle-cache -> /gradle-cache (this project's OWN persistent cache)
-#   /data/android/gradle     -> /gradle-init:ro (init scripts applied to every build)
+#   /services/android/gradle     -> /gradle-init:ro (init scripts applied to every build)
 # The SDK is baked into the image, private per container — nothing shared, no collisions.
 if [ -z "${BASH_VERSION:-}" ]; then
   exec bash "$0" "$@"
@@ -32,7 +32,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${BUILDER_IMAGE:-android-builder:local}"
 BAM_STORE_PUBLISH="${BAM_STORE_PUBLISH:-1}"
-BAM_STORE_CHANGELOG="${BAM_STORE_CHANGELOG:-Built by /data/android/build.sh}"
+BAM_STORE_CHANGELOG="${BAM_STORE_CHANGELOG:-Built by /services/android/build.sh}"
 FDROID_PUBLISH="${FDROID_PUBLISH:-1}"
 
 STOP_ONLY=0

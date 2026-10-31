@@ -1,6 +1,6 @@
 # store/ — the BAM Store spoke
 
-The **store spoke** of the docs map in `/data/android/CLAUDE.md`. That root file is the
+The **store spoke** of the docs map in `/services/android/CLAUDE.md`. That root file is the
 hub: conventions, the container-first style guide, the two adb worlds, `build.sh` and
 its automatic publish step all live there, and `README.md` there owns the user-facing
 commands and env knobs. This file owns only what is specific to the store: the
@@ -50,16 +50,16 @@ is served from. One entry per package (highest `versionCode` wins).
 Only the newest few builds of each package are **kept on disk** — the rest are
 deleted, with their sidecars, on every index rebuild. `BAM_STORE_KEEP` sets the
 window; the reasoning and the `reindex --dry-run` / `--keep` escape hatches are in
-`/data/android/README.md` ("Build retention"). Don't reintroduce a keep-everything
+`/services/android/README.md` ("Build retention"). Don't reintroduce a keep-everything
 path: it is what made each publish slower than the build it followed.
 
 ### What's committed vs. generated
 
 The APK binaries do not live beside the tools at all: `BAM_STORE_APKS` points
-them at the big disk (`directories.bam-store-apks` in `/data/android/config.yaml`,
-currently `/data/storage/bam-store/apks`), because 300+ MB of payload must never
+them at the big disk (`directories.bam-store-apks` in `/services/android/config.yaml`,
+currently `/storage/bam-store/apks`), because 300+ MB of payload must never
 land on the system disk or in git. `tools/publish` and `tools/reindex` read that
-variable; `/data/android/build.sh` exports it automatically. The changelog
+variable; `/services/android/build.sh` exports it automatically. The changelog
 sidecars stay in `repo/apks/` inside git, and the index still advertises
 `apks/<file>` — the server maps that prefix at the payload dir (see
 `repo/Caddyfile.example`).
@@ -75,7 +75,7 @@ edit the sidecar and re-run `tools/reindex`.
 
 ## The tools (`tools/publish`, `tools/reindex`)
 
-`/data/android/build.sh` runs the publisher automatically after every successful
+`/services/android/build.sh` runs the publisher automatically after every successful
 build, so publishing by hand is the exception — reach for these when adopting an
 APK built elsewhere or repairing the index:
 
@@ -91,7 +91,7 @@ on the host must not change what the store reads. The whole store is badged in
 work, so per-APK containers were the entire runtime of a rebuild. Keep it batched;
 if you add a caller, use `dump_badging_many`. Env knobs (`BAM_STORE_AAPT2`,
 `BAM_STORE_BUILDER_IMAGE`, and the rest)
-are listed once in `/data/android/README.md` → "Environment knobs (build +
+are listed once in `/services/android/README.md` → "Environment knobs (build +
 publish)". One parsing gotcha worth keeping: the badging field is
 `minSdkVersion:'…'` with a capital S, so a `sdkVersion` regex silently matches
 nothing.
@@ -109,7 +109,7 @@ by a Caddy static-file record:
 
 ```
 apps.bam:80 {
-	root * /data/android/store/repo
+	root * /services/android/store/repo
 	file_server
 }
 ```

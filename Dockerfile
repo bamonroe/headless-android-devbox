@@ -3,7 +3,7 @@
 # The image stays tiny: just a JDK + the libs the emulator binary links against.
 # Everything large (cmdline-tools, platform-tools, the emulator, system images,
 # and the AVD's qcow2 disks) is bootstrapped at runtime into bind-mounted dirs on
-# the /data/storage HDD array — see docker-compose.yml. Nothing multi-GB ever
+# the /storage HDD array — see docker-compose.yml. Nothing multi-GB ever
 # lands on the system disk or in an image layer.
 FROM eclipse-temurin:17-jdk-jammy
 

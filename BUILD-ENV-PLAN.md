@@ -1,4 +1,4 @@
-# Plan: containerized Android build environment in `/data/android`
+# Plan: containerized Android build environment in `/services/android`
 
 Goal: make this directory the single front door for **building** Android APKs, not just
 **running** them. Today the emulator half is well-defined; the compile half is fuzzy —
@@ -47,7 +47,7 @@ container so no project pollutes the host with SDK/toolchain state.
 3. **android-dev skill docs** — document the build container next to the emulator, and the
    three-mount contract, so agents in other projects know to "come here to build."
 4. **Per-project CLAUDE.md note** (each app repo) — a one-liner: "build via the
-   `/data/android` build container; Gradle cache lives at `<project>/.gradle-cache`."
+   `/services/android` build container; Gradle cache lives at `<project>/.gradle-cache`."
 
 ## Open decisions
 

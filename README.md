@@ -109,7 +109,7 @@ This table is the authoritative list; `build.sh`'s header points here.
 | Variable | Read by | Default | What it does |
 |---|---|---|---|
 | `BAM_STORE_PUBLISH` | `build.sh` | `1` | `0` builds only — no store publish (scratch builds). |
-| `BAM_STORE_CHANGELOG` | `build.sh` | `Built by /data/android/build.sh` | Changelog text for the sidecar `tools/publish` writes. |
+| `BAM_STORE_CHANGELOG` | `build.sh` | `Built by /services/android/build.sh` | Changelog text for the sidecar `tools/publish` writes. |
 | `BAM_STORE_APKS` | `tools/publish`, `tools/reindex` | `directories.bam-store-apks` from `config.yaml`, else `store/repo/apks` | Where APK **binaries** land (the big disk). `build.sh` exports it from `config.yaml`. |
 | `BAM_STORE_REPO` | store tools | `store/repo` | The store repo dir holding `index.json`, icons, changelog sidecars. |
 | `BAM_STORE_KEEP` | store tools | `3` | How many builds of each package the store keeps. Older ones are **deleted** on every index rebuild — see "Build retention" below. |
@@ -150,9 +150,9 @@ Two consequences worth knowing:
 Projects outside a git repo, or builds with `BAM_VERSION_CODE=0`, keep their own value.
 
 The pre-merge checkout at `/data/bam-store` is gone; `http://apps.bam/` now
-serves straight out of `store/repo`. Caddy runs as the `/data/caddy-docker` container, so its
+serves straight out of `store/repo`. Caddy runs as the `/services/caddy-docker` container, so its
 `apps.bam` root is bind-mounted there, and the Caddyfile itself is edited
-through the `/data/caddyedit` API rather than by hand.
+through the `/services/caddyedit` API rather than by hand.
 
 ## The BAM Store (`store/`)
 
@@ -178,7 +178,7 @@ payload dir, and rebuilds `index.json`. The changelog is saved in a committed si
 icons, and `index.json` are gitignored regenerable payload.
 
 Serving is plain HTTP over Tailscale, which already encrypts the connection — see
-`store/repo/Caddyfile.example`, and edit the live record through the `/data/caddyedit`
+`store/repo/Caddyfile.example`, and edit the live record through the `/services/caddyedit`
 API.
 
 **On the phone, use the F-Droid app.** The custom `com.bam.store` client was retired;
@@ -281,7 +281,7 @@ copied anywhere after `scripts/fdroid-publish.sh`:
 
 ```
 fdroid.bam:80 {
-    root * /data/storage/fdroid      # directories.fdroid-repo
+    root * /storage/fdroid      # directories.fdroid-repo
     file_server browse
 }
 ```
@@ -292,9 +292,9 @@ change one and re-run `scripts/fdroid-config.sh` + `scripts/fdroid.sh update -c`
 
 Plain HTTP is deliberate: the box is only reachable over Tailscale, which already
 encrypts and authenticates, and the F-Droid index is signed independently of the
-transport. As with `apps.bam`, the site is added through the `/data/caddyedit`
+transport. As with `apps.bam`, the site is added through the `/services/caddyedit`
 API rather than by hand, and the root must also be bind-mounted into the
-`/data/caddy-docker` Caddy container or the site 404s.
+`/services/caddy-docker` Caddy container or the site 404s.
 
 ### The repo signing key (one time, then back it up)
 

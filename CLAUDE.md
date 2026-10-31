@@ -1,4 +1,4 @@
-# /data/android — headless Android emulator for APK development
+# /services/android — headless Android emulator for APK development
 
 Purpose: a throwaway, headless Android 14 emulator driven entirely over `adb` inside a
 Docker container, **plus** a disposable container that builds the APKs. It's the
@@ -93,15 +93,15 @@ Technology*), not a kernel/module problem — the modules are present and match 
 The skill's `emulator.sh` is the fast path; the raw equivalents:
 
 ```bash
-cd /data/android && docker compose up -d --build   # first run downloads ~2-3 GB (below)
+cd /services/android && docker compose up -d --build   # first run downloads ~2-3 GB (below)
 docker exec android-emulator adb wait-for-device
 docker exec android-emulator adb shell getprop sys.boot_completed   # "1" = ready
 ```
 
 ```bash
 # via the skill instead:
-/data/android/.claude/skills/android-dev/scripts/emulator.sh up      # up + wait for boot
-/data/android/.claude/skills/android-dev/scripts/emulator.sh status  # up? booted? which Android?
+/services/android/.claude/skills/android-dev/scripts/emulator.sh up      # up + wait for boot
+/services/android/.claude/skills/android-dev/scripts/emulator.sh status  # up? booted? which Android?
 ```
 
 First run downloads cmdline-tools + platform-tools + emulator + the Android 14 x86_64
@@ -116,7 +116,7 @@ running them. Rather than installing a JDK/SDK/Gradle toolchain on the host per 
 builds run in a **throwaway container** from a reusable image with the SDK baked in:
 
 ```bash
-cd /data/android
+cd /services/android
 ./build.sh <project-dir>                        # default :app:assembleDebug
 ./build.sh <project-dir> :app:assembleRelease
 ```
@@ -158,11 +158,11 @@ cd /data/android
 
 ```bash
 # 1) build a debug APK via the disposable container (above)
-cd /data/android && ./build.sh <project-dir>
+cd /services/android && ./build.sh <project-dir>
 APK=<project-dir>/app/build/outputs/apk/debug/app-debug.apk
 
 # 2) install + launch on the emulator (via the skill's wrapper)
-S=/data/android/.claude/skills/android-dev/scripts/emulator.sh
+S=/services/android/.claude/skills/android-dev/scripts/emulator.sh
 "$S" install "$PWD/$APK"
 "$S" launch <package>
 "$S" screenshot /tmp/after.png
@@ -214,7 +214,7 @@ owns index generation and signing for the F-Droid-style APK repo.
 
 ## Publishing to the app store
 
-Publishing is automatic for APKs produced by `/data/android/build.sh`: after Gradle
+Publishing is automatic for APKs produced by `/services/android/build.sh`: after Gradle
 finishes successfully, the script finds APKs written under `build/outputs/apk/` during
 that build and runs the BAM Store publisher for each one. The store is `store/` in
 this repo; `directories.bam-store` in `config.yaml` is an optional override.
@@ -255,7 +255,7 @@ use, and serving — lives in **`store/CLAUDE.md`**. Go there rather than restat
 ## Teardown
 
 ```bash
-cd /data/android && docker compose down
+cd /services/android && docker compose down
 # SDK + AVD persist under <storage>/android; to reclaim that space:
 # rm -rf <storage>/android/{sdk,avd}/*
 ```

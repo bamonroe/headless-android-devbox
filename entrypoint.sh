@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bootstrap the SDK onto the mounted HDD array (idempotent), create the AVD, and
-# boot the emulator headless. First run downloads ~2-3 GB into /data/storage; later
+# boot the emulator headless. First run downloads ~2-3 GB into /storage; later
 # runs skip straight to boot.
 set -euo pipefail
 

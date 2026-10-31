@@ -26,7 +26,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EMU="$HERE/emulator.sh"
-# scripts -> android-dev -> skills -> .claude -> /data/android
+# scripts -> android-dev -> skills -> .claude -> /services/android
 TOOLCHAIN="$(cd "$HERE/../../../.." && pwd)"
 IMAGE="${BUILDER_IMAGE:-android-builder:local}"
 
