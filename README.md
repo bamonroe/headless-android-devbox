@@ -326,11 +326,18 @@ virtual screen or **on the TV**.
 D=.claude/skills/android-dev/scripts/dhu.sh
 "$D" up              # hidden screen; default phone: config.yaml devices.akita, port 5555
 "$D" up --tv         # drawn on the TV (Hyprland) instead
+"$D" up --screen ioniq5  # a car's own screen shape (dhu-screens/<name>.ini)
 "$D" shot [out.png]  # screenshot of the car screen
-"$D" tap X Y         # tap inside the 1280x720 car screen
+"$D" tap X Y         # tap at X,Y in the DHU window's own pixels
 "$D" log | "$D" down
 ```
 
+- **Car screens.** The default is the DHU's stock 1280x720. `--screen <name>` takes a
+  profile from `dhu-screens/` or a stock DHU config name (`default` is 800x480, where
+  Android Auto shows one app at a time instead of a split). Profiles:
+  - **`ioniq5`:** the Hyundai Ioniq 5's 12.3" 1920x720 screen. Android Auto only streams
+    standard sizes, so it asks for 1920x1080 with 180 px blanked top and bottom. Full-screen
+    the window on a 1080p display and the picture is 1:1.
 - **Phone side, once.** Android Auto settings → tap *Version* 10× for developer mode,
   then ⋮ → *Developer settings*:
   - **Unknown sources:** on.

@@ -2,8 +2,12 @@
 # Android Auto Desktop Head Unit (DHU): a simulated car screen for a real phone,
 # run in a container. See README.md -> "Android Auto simulator (DHU)".
 #
-#   dhu.sh up [--tv] [adb-serial]   start it (default serial: config.yaml devices.akita)
+#   dhu.sh up [--tv] [--screen S] [adb-serial]
+#                                   start it (default serial: config.yaml devices.akita)
 #                                   --tv draws it on the TV instead of a hidden screen
+#                                   --screen picks the car screen: a dhu-screens/<S>.ini
+#                                   here (e.g. ioniq5) or a DHU stock config name
+#                                   (default_720p, the default; default = 800x480)
 #   dhu.sh shot [file.png]          screenshot the car screen, prints the path
 #   dhu.sh tap X Y                  tap at X,Y inside the car screen (1280x720)
 #   dhu.sh log [N]                  last N lines of the DHU's output
@@ -44,14 +48,20 @@ default_serial() {
 }
 
 up() {
-  local tv=0 serial=""
-  for a in "$@"; do case "$a" in --tv) tv=1 ;; *) serial="$a" ;; esac; done
+  local tv=0 serial="" screen=default_720p
+  while [ $# -gt 0 ]; do
+    case "$1" in --tv) tv=1 ;; --screen) screen="$2"; shift ;; *) serial="$1" ;; esac
+    shift
+  done
+  local ini="/dhu/config/$screen.ini"
+  if [ -f "$REPO/dhu-screens/$screen.ini" ]; then ini="/screens/$screen.ini"
+  elif [ ! -f "$DHU_DIR/config/$screen.ini" ]; then echo "dhu.sh: no screen '$screen'" >&2; return 2; fi
   serial="${serial:-$(default_serial)}"
   fetch; image
   adb -s "$serial" forward tcp:5277 tcp:5277 >/dev/null
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   local display="$HIDDEN_SCREEN" xserver="Xvfb $HIDDEN_SCREEN -screen 0 1400x900x24 -nolisten tcp & sleep 1;"
-  local mounts=(-v "$DHU_DIR:/dhu:ro")
+  local mounts=(-v "$DHU_DIR:/dhu:ro" -v "$REPO/dhu-screens:/screens:ro")
   if [ "$tv" = 1 ]; then
     display="$TV_DISPLAY" xserver=""
     # The TV Xwayland admits only its own user (no auth file), so run as that user.
@@ -60,8 +70,8 @@ up() {
   # The DHU reads console commands from stdin and quits at EOF: feed it a silent, open pipe.
   docker run -d --name "$NAME" --network host "${mounts[@]}" "$IMAGE" bash -c "
     $xserver export DISPLAY=$display LD_LIBRARY_PATH=/dhu LIBGL_ALWAYS_SOFTWARE=1
-    sleep infinity | /dhu/desktop-head-unit -c /dhu/config/default_720p.ini" >/dev/null
-  echo ">> DHU up on $([ "$tv" = 1 ] && echo "the TV ($display)" || echo "a hidden screen ($display)") for $serial"
+    sleep infinity | /dhu/desktop-head-unit -c $ini" >/dev/null
+  echo ">> DHU ($screen) up on $([ "$tv" = 1 ] && echo "the TV ($display)" || echo "a hidden screen ($display)") for $serial"
 }
 
 # Runs xdotool/import against the DHU window on whichever display it is on.
