@@ -314,6 +314,55 @@ as `<keystore>.pass` (mode 0600). Both files live on the big disk, outside git, 
 repo can only be re-signed with a new one, and every client that added it has to
 remove and re-add the repo.
 
+## Android Auto simulator (DHU)
+
+Google's **Desktop Head Unit** is a simulated Android Auto car screen. It projects a
+**real phone's** Android Auto over adb, so car-app work (Car App Library screens,
+launcher visibility, what happens during a call) can be tested without a car. It runs
+in a container (`Dockerfile.dhu`, image `android-dhu:local`), either on a hidden
+virtual screen or **on the TV**.
+
+```bash
+D=.claude/skills/android-dev/scripts/dhu.sh
+"$D" up              # hidden screen; default phone: config.yaml devices.akita, port 5555
+"$D" up --tv         # drawn on the TV (Hyprland) instead
+"$D" shot [out.png]  # screenshot of the car screen
+"$D" tap X Y         # tap inside the 1280x720 car screen
+"$D" log | "$D" down
+```
+
+- **Phone side, once.** Android Auto settings → tap *Version* 10× for developer mode,
+  then ⋮ → *Developer settings*:
+  - **Unknown sources:** on.
+  - **Enable CAL beta features:** on. Without it, sideloaded Car App Library apps are
+    filtered out of the car launcher completely.
+  - Then ⋮ → **Start head unit server**. Do this again after every phone reboot. Check
+    it with `adb shell ss -ltn | grep 5277`.
+
+  These are UI-only settings: adb can't set them, and the phone must be unlocked.
+- **First run** downloads the DHU (`desktop-head-unit-linux-x64_r02.0.zip`, SDK package
+  `extras;google;auto`, which `sdkmanager` won't install) into `<storage>/android/dhu`,
+  and builds the image. After that, `up` takes a few seconds.
+- **How it draws:**
+  - **Hidden mode:** the DHU's own `Xvfb :50` inside the container.
+  - **TV mode:** the DHU only speaks X11, so it goes through **Xwayland**, the X11
+    layer of the TV's Hyprland compositor (display `:1`, override with
+    `DHU_TV_DISPLAY`). That Xwayland has no auth file and admits only its own user,
+    so in TV mode the container runs as the host user, with `/dev/dri` and Mesa.
+  - Hyprland tiles the new window. To make it fullscreen:
+    `hyprctl dispatch 'hl.dsp.focus({window = "title:Android Auto - Desktop Head Unit"})'`
+    then `hyprctl dispatch 'hl.dsp.window.fullscreen()'`. This needs the TV's
+    `HYPRLAND_INSTANCE_SIGNATURE`; `desk -t tv env` prints it.
+- **Gotchas:**
+  - The DHU reads console commands from stdin and **exits at EOF**, so the script
+    feeds it `sleep infinity`.
+  - "connected" in the log only means the adb forward is up. The phone must be
+    listening on 5277 too.
+  - Car App Library rules the DHU surfaced that unit tests don't catch:
+    - A template's header action strip allows only **one** action with a text title.
+      A second must be icon-only, or the app crashes on the car.
+    - Car fonts lack block glyphs.
+
 ## Install & test the app on the emulator
 
 ```bash

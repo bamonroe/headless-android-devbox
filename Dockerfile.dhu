@@ -1,0 +1,11 @@
+# Android Auto Desktop Head Unit (DHU) on a virtual X screen, so a car screen can be
+# driven and screenshotted from this host without a real car or a desktop session.
+# The DHU binary itself is downloaded to <storage>/android/dhu and mounted at run time
+# (.claude/skills/android-dev/scripts/dhu.sh).
+FROM ubuntu:24.04
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      libc++1 libc++abi1 libasound2t64 libusb-1.0-0 \
+      xvfb xdotool x11-apps imagemagick libgl1 libegl1 libxext6 libxrandr2 libxcursor1 libxi6 libxss1 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /dhu

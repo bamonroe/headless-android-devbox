@@ -138,6 +138,21 @@ adb -s <ip>:<connect-port> tcpip 5555 && adb connect <ip>:5555   # back to the s
 Over USB, a **charge-only cable won't enumerate** the device — use a data cable or
 wireless debugging.
 
+## Android Auto simulator — `scripts/dhu.sh`
+
+A simulated car screen for the real phone (Desktop Head Unit), in a container:
+
+```bash
+scripts/dhu.sh up [--tv] [serial]
+scripts/dhu.sh shot
+scripts/dhu.sh tap X Y
+scripts/dhu.sh down
+```
+
+The phone needs Android Auto's developer settings ("Unknown sources" and "Enable CAL
+beta features") and "Start head unit server". Setup, TV mode and gotchas:
+`README.md` → "Android Auto simulator (DHU)".
+
 ## Which target for which work
 
 - **Emulator** — UI, layout, navigation, lifecycle, permission flows, quick iteration.
