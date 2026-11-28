@@ -358,3 +358,14 @@ hand-editing, so ids, ordering, and metadata stay consistent.
 - **Don't restate; link** to the owning doc per the map above.
 - **Prefer targeted output** — pipe long output through `head`/`tail`/`grep`; don't cat
   whole logs or list huge trees.
+
+## Project page on Buddy
+
+This project has an interactive web page, `pages/index.html`, served with everything
+else in `pages/` through the Buddy agent harness at **http://buddy.bam** (under this
+room's space and name; the top page lists every room). It is the easiest way for the
+owner to view content: when they want to read, look at or download something — a
+document, report, table or summary — put it in `pages/` and link it from the index.
+Rooms on this project share the page, so add your own page or folder beside the index
+and link it there rather than rewriting what others added. Scripts run; the shared
+look is `/_buddy/page.css` and `/_buddy/page.js`. Design: `/services/buddy/docs/pages.md`.
