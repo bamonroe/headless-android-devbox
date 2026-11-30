@@ -44,7 +44,7 @@ RUN set -eux; \
     rm -f /tmp/cmdtools.zip
 
 # 2) Accept licenses, then bake in platform-tools + the SDK platforms/build-tools the
-#    apps on this box compile against (currently compileSdk 34 and 35).
+#    apps on this box compile against (currently compileSdk 34, 35 and 36).
 #    Add more platforms;android-NN / build-tools;NN.x lines here as new apps appear.
 RUN set -eux; \
     yes | sdkmanager --licenses >/dev/null; \
@@ -52,6 +52,7 @@ RUN set -eux; \
       "platform-tools" \
       "platforms;android-34" "build-tools;34.0.0" \
       "platforms;android-35" "build-tools;35.0.0" \
+      "platforms;android-36" "build-tools;36.0.0" \
       >/dev/null
 
 # Non-root build user so files written into the mounted project keep sane ownership.

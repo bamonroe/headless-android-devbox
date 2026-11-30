@@ -152,7 +152,7 @@ cd /services/android
   build-wide Gradle behaviour in `gradle/` as another init script rather than copying
   it into each app.
 - Add a new app's SDK level to `Dockerfile.builder` (a `platforms;android-NN` +
-  `build-tools;NN.x` line) and rebuild the image when its `compileSdk` isn't 34 or 35.
+  `build-tools;NN.x` line) and rebuild the image when its `compileSdk` isn't 34, 35 or 36.
 
 ## Build → install → inspect loop
 
