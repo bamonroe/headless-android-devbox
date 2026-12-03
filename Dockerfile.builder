@@ -46,6 +46,9 @@ RUN set -eux; \
 # 2) Accept licenses, then bake in platform-tools + the SDK platforms/build-tools the
 #    apps on this box compile against (currently compileSdk 34, 35 and 36).
 #    Add more platforms;android-NN / build-tools;NN.x lines here as new apps appear.
+#    The NDK (AGP 8.13's default version) is only there so AGP can strip debug symbols
+#    from apps' bundled native libraries; without it they ship unstripped (buddy_maps'
+#    Valhalla: 133 MB with symbols, ~5 MB without).
 RUN set -eux; \
     yes | sdkmanager --licenses >/dev/null; \
     sdkmanager --install \
@@ -53,6 +56,7 @@ RUN set -eux; \
       "platforms;android-34" "build-tools;34.0.0" \
       "platforms;android-35" "build-tools;35.0.0" \
       "platforms;android-36" "build-tools;36.0.0" \
+      "ndk;27.0.12077973" \
       >/dev/null
 
 # Non-root build user so files written into the mounted project keep sane ownership.

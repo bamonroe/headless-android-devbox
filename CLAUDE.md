@@ -122,7 +122,8 @@ cd /services/android
 ```
 
 - **Image** (`Dockerfile.builder`, tag `android-builder:local`) — JDK 21 (matches the
-  global pin) + Android SDK platforms 34 & 35 + build-tools, all baked in and **private to
+  global pin) + Android SDK platforms 34, 35 & 36 + build-tools + NDK 27.0.12077973
+  (only so AGP can strip debug symbols from apps' native libraries), all baked in and **private to
   each container**, so parallel builds never collide over a shared SDK. Rebuild it after
   editing the Dockerfile: `docker build -f Dockerfile.builder -t android-builder:local .`
 - **Per build**: `build.sh` spins a `docker run --rm` container and mounts the
