@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Boot the emulator and wait until Android says it is actually up.
 #
-# This exists to be todo-loop's [project].setup_command: infrastructure an
+# This exists to be the build's [project].setup_command: infrastructure an
 # unattended run should find already present, paid once per run rather than
 # once per session by a model that cannot afford it.
 #

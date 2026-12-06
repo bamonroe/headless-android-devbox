@@ -103,7 +103,7 @@ touch "$STAMP"
 #
 #   BUILDER_PERSIST=0                 disposable container per build (the old behaviour)
 #   BUILDER_FRESH=1                   recreate this project's builder before building
-#   ./build.sh --stop <project-dir>   drop it again (todo-loop's teardown_command)
+#   ./build.sh --stop <project-dir>   drop it again (the build's teardown_command)
 BUILDER_PERSIST="${BUILDER_PERSIST:-1}"
 BUILDER_FRESH="${BUILDER_FRESH:-0}"
 
