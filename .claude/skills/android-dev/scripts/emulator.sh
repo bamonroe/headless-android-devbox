@@ -52,8 +52,9 @@ case "$cmd" in
             echo "android:   $(eadb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
             eadb devices | tail -n +2 | sed '/^[[:space:]]*$/d'
         else
-            if docker logs "$C" 2>&1 | tail -5 | grep -q idle-stop; then
-                echo "container: STOPPED after ${EMU_IDLE_MINUTES:-60} min with no adb use — start with:  $0 up"
+            idle=$(docker logs "$C" 2>&1 | grep -o 'no adb use for [0-9]* min' | tail -1 || true)
+            if [ -n "$idle" ]; then
+                echo "container: STOPPED itself ($idle) — start with:  $0 up"
             else
                 echo "container: DOWN — start with:  $0 up"
             fi
