@@ -38,6 +38,14 @@ the AVD under `<storage>/android/avd` (`<storage>` from `config.yaml`); nothing 
 touches the system disk. The raw equivalent is `docker compose up -d --build` after
 exporting `STORAGE_DIR` (see `config.sh export-env`).
 
+**It turns itself off.** After an hour with no adb use the emulator shuts down and the
+container exits, so a forgotten emulator doesn't keep a CPU core busy for days
+(`idle-stop.sh`, started by `entrypoint.sh`). "Use" is any open `docker exec` into the
+container, which every `emulator.sh` command and every `docker exec android-emulator adb …`
+is. `status` says when it stopped for that; `up` starts it again (with wiped data, as
+always). Set `EMU_IDLE_MINUTES` (e.g. `EMU_IDLE_MINUTES=180 "$S" up`) to change the limit,
+`0` to switch it off. Still run `"$S" down` when a test round is done.
+
 ## Build an APK (disposable container)
 
 ```bash

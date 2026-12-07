@@ -18,6 +18,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxtst6 libasound2 libx11-6 libxrandr2 libxdamage1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY entrypoint.sh idle-stop.sh /
+RUN chmod +x /entrypoint.sh /idle-stop.sh
 ENTRYPOINT ["/entrypoint.sh"]

@@ -43,10 +43,18 @@ if [ ! -e /dev/kvm ]; then
 fi
 
 echo ">> Booting emulator '$AVD' (headless) ..."
-exec emulator -avd "$AVD" \
+# Run it as a child rather than exec it, so idle-stop.sh can stop it when nobody has
+# used it for EMU_IDLE_MINUTES (the container then exits; `emulator.sh up` starts it
+# again). PID 1 is this shell, so pass docker's stop signal on.
+emulator -avd "$AVD" \
   -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect \
   -accel "${ACCEL:-auto}" \
   -memory "${EMU_MEMORY:-2048}" \
   -wipe-data \
-  "$@"
+  "$@" &
+EMU=$!
+trap 'kill -TERM "$EMU" 2>/dev/null' TERM INT
+/idle-stop.sh "$EMU" &
+# wait returns early when a trapped signal arrives; wait again for the emulator to exit.
+wait "$EMU" || wait "$EMU" || true

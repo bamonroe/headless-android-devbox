@@ -22,6 +22,8 @@ services:
       EMU_MEMORY: "2048"         # MB given to the guest; box has ~3.6 GB free
       ANDROID_SDK_ROOT: /opt/android-sdk
       ANDROID_AVD_HOME: /data/avd
+      # Stop the emulator after this many minutes with no adb use (idle-stop.sh); 0 = never.
+      EMU_IDLE_MINUTES: "${EMU_IDLE_MINUTES:-60}"
       # ACCEL: "off"             # uncomment for software-mode trial without KVM
     volumes:
       # Everything multi-GB lives on the big array, never the system disk.

@@ -78,6 +78,10 @@ scripts/emulator.sh logcat / shell / adb   # passthroughs
 scripts/emulator.sh down
 ```
 
+**Run `down` when a test round is done** — the owner doesn't want an idle emulator
+spinning. As a backstop it stops itself after `EMU_IDLE_MINUTES` (default 60) with no
+adb use; `status` says so and `up` brings it back (README → Run the emulator).
+
 The container boots with `-wipe-data`, so app state resets each container start.
 Knobs (`EMU_MEMORY`, `ANDROID_API`, `-wipe-data`) and storage layout live in
 `/services/android/README.md` and `/services/android/CLAUDE.md`.

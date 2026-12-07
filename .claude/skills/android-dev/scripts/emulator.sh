@@ -17,6 +17,9 @@
 #   emulator.sh shell  [cmd...]        # passthrough
 #   emulator.sh adb    [args...]       # raw adb passthrough
 #
+# The emulator stops itself after EMU_IDLE_MINUTES (default 60, 0 = never) with no adb
+# use (idle-stop.sh); `up` starts it again. Still run `down` when a test round is done.
+#
 # Notes: Android 14 headless, KVM-accelerated. entrypoint boots with -wipe-data,
 # so app state (incl. any configured server URL/key) resets each container start.
 # The emulator has NO real camera / ARCore / RAW — UI, lifecycle, and permission
@@ -49,7 +52,11 @@ case "$cmd" in
             echo "android:   $(eadb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
             eadb devices | tail -n +2 | sed '/^[[:space:]]*$/d'
         else
-            echo "container: DOWN — start with:  $0 up"
+            if docker logs "$C" 2>&1 | tail -5 | grep -q idle-stop; then
+                echo "container: STOPPED after ${EMU_IDLE_MINUTES:-60} min with no adb use — start with:  $0 up"
+            else
+                echo "container: DOWN — start with:  $0 up"
+            fi
         fi ;;
     up)
         ( cd "$COMPOSE_DIR" && docker compose up -d )
